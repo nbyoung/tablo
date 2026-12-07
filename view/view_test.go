@@ -135,7 +135,8 @@ func TestJunctionFrom(t *testing.T) {
 }
 
 // T1: every field of every type a view reaches carries a JSON tag, and no
-// tag but a junction's from lets a value go unwritten.
+// tag but a junction's from and the three fields of a gate that language
+// 0.5.0 introduces lets a value go unwritten.
 func TestTags(t *testing.T) {
 	seen := map[reflect.Type]bool{}
 	var walk func(ty reflect.Type)
@@ -161,7 +162,7 @@ func TestTags(t *testing.T) {
 			switch {
 			case !ok || name == "" || name == "-":
 				t.Errorf("%s.%s carries no key", ty.Name(), field.Name)
-			case options != "" && (ty != reflect.TypeOf(Junction{}) || field.Name != "From" || options != "omitzero"):
+			case options != "" && !optional(ty, field.Name, options):
 				t.Errorf("%s.%s carries the option %q", ty.Name(), field.Name, options)
 			}
 		}

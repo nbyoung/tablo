@@ -2,8 +2,11 @@ package views
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
+	"sort"
 	"strings"
 	"testing"
 
@@ -11,7 +14,8 @@ import (
 	"github.com/nbyoung/tablo/view"
 )
 
-// The views of language 0.4.0 (design cdb0, T14).
+// The views of language 0.4.0 (design cdb0, T14), and of language 0.5.0
+// (design 3d4f, T5 to T7 and T9).
 
 // TestDelegatedSupplier: a junction the task-level field makes recursive
 // states its subproject supplier at the task's key subproject, which points
@@ -156,5 +160,174 @@ func TestThirdCommand(t *testing.T) {
 	none := derived(t, load.Options{}, builtAt(t, "trunk-undetermined"), "main", "")
 	if c := History(none, Query{Level: Provenance}).Commands; len(c) != 2 {
 		t.Errorf("trunk-undetermined: the commands are %+v; want two", c)
+	}
+}
+
+// gateKeys returns the keys of each gate of a view's legend, by gate, each
+// in byte order, from the view's JSON.
+func gateKeys(t testing.TB, data []byte) [][]string {
+	t.Helper()
+	var doc struct {
+		Legend struct {
+			Gates []map[string]json.RawMessage `json:"gates"`
+		} `json:"legend"`
+	}
+	if err := json.Unmarshal(data, &doc); err != nil {
+		t.Fatal(err)
+	}
+	var all [][]string
+	for _, g := range doc.Legend.Gates {
+		keys := make([]string, 0, len(g))
+		for key := range g {
+			keys = append(keys, key)
+		}
+		sort.Strings(keys)
+		all = append(all, keys)
+	}
+	return all
+}
+
+// TestGateConditionsLegend is 3d4f T5: on gate-conditions every gate of the
+// legend carries the members its expected.yaml states and no other; in a
+// copy whose version.yaml states 0.4.0 every gate carries its key, symbol,
+// name and criteria alone, and writes those four keys. Both envelopes
+// validate (T7).
+func TestGateConditionsLegend(t *testing.T) {
+	var stated []map[string]any
+	for _, e := range expectations(t) {
+		if e.name == "gate-conditions" {
+			for _, g := range e.want["gates"].([]any) {
+				stated = append(stated, g.(map[string]any))
+			}
+		}
+	}
+	if len(stated) != 4 {
+		t.Fatalf("gate-conditions states %d gates", len(stated))
+	}
+	s := envelopeSchema(t)
+	q := Query{Level: Detail}
+	f := entry(t, "gate-conditions")
+	gates := Gates(f, q)
+	if len(gates.Legend.Gates) != len(stated) {
+		t.Fatalf("the legend holds %d gates", len(gates.Legend.Gates))
+	}
+	data := encoded(t, gates)
+	keys := gateKeys(t, data)
+	for i, g := range gates.Legend.Gates {
+		want := stated[i]
+		if g.Key != want["key"] || g.Criteria != want["criteria"] || g.Risk != text(want["risk"]) ||
+			!reflect.DeepEqual(g.Conditions, texts(want["conditions"])) || !reflect.DeepEqual(g.Guidance, texts(want["guidance"])) {
+			t.Errorf("gate %d reads %+v; the corpus states %v", i, g, want)
+		}
+		wantKeys := []string{"criteria", "key", "name", "symbol"}
+		for _, field := range []string{"risk", "conditions", "guidance"} {
+			if _, ok := want[field]; ok {
+				wantKeys = append(wantKeys, field)
+			}
+		}
+		sort.Strings(wantKeys)
+		if got := keys[i]; !reflect.DeepEqual(got, wantKeys) {
+			t.Errorf("gate %d writes the keys %v", i, got)
+		}
+	}
+	if err := s.Validate(envelope(t, "gates", q, data)); err != nil {
+		t.Errorf("gate-conditions: the gates view does not validate: %v", err)
+	}
+
+	dir := clone(t, "gate-conditions")
+	if err := os.WriteFile(filepath.Join(dir, ".tableaux", "version.yaml"), []byte("tableaux: 0.4.0\ntrunk: main\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	gitRun(t, dir, "commit", "-q", "-a", "-m", "State the language 0.4.0")
+	before := Gates(derived(t, load.Options{}, dir, "main", ""), q)
+	data = encoded(t, before)
+	for i, g := range before.Legend.Gates {
+		if g.Risk != "" || g.Conditions != nil || g.Guidance != nil || g.Criteria != stated[i]["criteria"] {
+			t.Errorf("at 0.4.0 gate %d reads %+v", i, g)
+		}
+	}
+	for i, got := range gateKeys(t, data) {
+		if !reflect.DeepEqual(got, []string{"criteria", "key", "name", "symbol"}) {
+			t.Errorf("at 0.4.0 gate %d writes the keys %v", i, got)
+		}
+	}
+	if err := s.Validate(envelope(t, "gates", q, data)); err != nil {
+		t.Errorf("at 0.4.0 the gates view does not validate: %v", err)
+	}
+}
+
+// TestGateConditionsBrief is 3d4f T6: pat's brief of b2c9 at design on
+// gate-conditions carries design's three fields in file order, and the
+// second gate of every view's legend is the definition gate, defined. The
+// brief validates, and the schema refuses an empty list, an empty risk and
+// an item that is no string in the brief's gate and in a legend's (T7).
+func TestGateConditionsBrief(t *testing.T) {
+	f := entry(t, "gate-conditions")
+	q := Query{Person: "pat@example.org", Level: Provenance, Brief: &BriefOf{Task: "b2c9", Gate: "design"}}
+	queue := Queue(f, q)
+	if queue.Brief == nil {
+		t.Fatal("pat's queue holds no brief of b2c9 at design")
+	}
+	g := queue.Brief.Gate
+	if g.Key != "design" || !strings.HasPrefix(g.Risk, "The solution does not hold") || len(g.Conditions) != 3 || len(g.Guidance) != 1 ||
+		!strings.HasPrefix(g.Conditions[0], "The design models") || !strings.HasPrefix(g.Conditions[2], "The design names its sources: ") {
+		t.Errorf("the brief's gate reads %+v", g)
+	}
+	for _, level := range []Level{Glance, Detail, Provenance} {
+		for command, list := range queries(f, level) {
+			for _, vq := range list {
+				var doc struct {
+					Legend view.Legend `json:"legend"`
+				}
+				if err := json.Unmarshal(encoded(t, viewOf(f, command, vq)), &doc); err != nil {
+					t.Fatal(err)
+				}
+				if len(doc.Legend.Gates) < 2 || doc.Legend.Gates[1].Key != "defined" {
+					t.Errorf("%s %s at %s: the legend's second gate is not defined", command, vq.Task, levels[level])
+				}
+			}
+		}
+	}
+
+	s := envelopeSchema(t)
+	data := encoded(t, queue)
+	if err := s.Validate(envelope(t, "queue", q, data)); err != nil {
+		t.Errorf("the brief does not validate: %v", err)
+	}
+	gq := Query{Level: Detail}
+	gatesData := encoded(t, Gates(f, gq))
+	for name, value := range map[string][2]any{
+		"an empty list":       {"conditions", []any{}},
+		"an empty risk":       {"risk", ""},
+		"an item no string":   {"conditions", []any{1}},
+		"an empty guidance":   {"guidance", []any{}},
+		"a risk that is list": {"risk", []any{"r"}},
+	} {
+		for _, c := range []struct {
+			command string
+			q       Query
+			data    []byte
+			gate    func(doc map[string]any) map[string]any
+		}{
+			{"queue", q, data, func(doc map[string]any) map[string]any {
+				return doc["brief"].(map[string]any)["gate"].(map[string]any)
+			}},
+			{"gates", gq, gatesData, func(doc map[string]any) map[string]any {
+				return doc["legend"].(map[string]any)["gates"].([]any)[1].(map[string]any)
+			}},
+		} {
+			var doc map[string]any
+			if err := json.Unmarshal(c.data, &doc); err != nil {
+				t.Fatal(err)
+			}
+			c.gate(doc)[value[0].(string)] = value[1]
+			changed, err := json.Marshal(doc)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := s.Validate(envelope(t, c.command, c.q, changed)); err == nil {
+				t.Errorf("%s: the schema accepts %s", c.command, name)
+			}
+		}
 	}
 }

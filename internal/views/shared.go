@@ -90,6 +90,33 @@ func taskFile(id string) string {
 // ref returns the reference of a task of the project in view.
 func (b builder) ref(id string) view.TaskRef { return refIn(b.f, id) }
 
+// gateOf returns a gate of gates.yaml as the legend shows it. In a project
+// whose version.yaml states a language before 0.5.0 it carries the key,
+// symbol, name and criteria alone (a0de decision 6); elsewhere it adds the
+// risk where it is a scalar, and the text of each scalar item of conditions
+// and guidance, in file order. An item that is no scalar stays out: G4
+// reports it.
+func (b builder) gateOf(g *model.Gate) view.Gate {
+	out := view.Gate{Key: g.Key.V, Symbol: g.Symbol.V, Name: g.Name.V, Criteria: g.Criteria.V}
+	if b.f.Project().Version.Before(model.GateConditions) {
+		return out
+	}
+	if g.Risk.Node.Scalar() {
+		out.Risk = g.Risk.V
+	}
+	texts := func(items []model.StrField) []string {
+		var all []string
+		for _, item := range items {
+			if item.Node.Scalar() {
+				all = append(all, item.V)
+			}
+		}
+		return all
+	}
+	out.Conditions, out.Guidance = texts(g.Conditions), texts(g.Guidance)
+	return out
+}
+
 // legend returns gates.yaml and the method's marks.
 func (b builder) legend() view.Legend {
 	l := view.Legend{Gates: []view.Gate{}, States: []view.State{}, Reasons: []view.Reason{}, Marks: []view.Mark{}}
@@ -97,7 +124,7 @@ func (b builder) legend() view.Legend {
 	for _, key := range b.f.Gates() {
 		for _, g := range gating.Gates {
 			if g.Key.V == key {
-				l.Gates = append(l.Gates, view.Gate{Key: key, Symbol: g.Symbol.V, Name: g.Name.V, Criteria: g.Criteria.V})
+				l.Gates = append(l.Gates, b.gateOf(g))
 				break
 			}
 		}

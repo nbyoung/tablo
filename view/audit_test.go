@@ -120,7 +120,9 @@ func TestAuditKeysByLevel(t *testing.T) {
 }
 
 // T15: every field of the audit's types carries a key and no option, and no
-// type holds a worded action or a worded fact (decision 8).
+// type holds a worded action or a worded fact (decision 8). Junction.From and
+// the three fields of a gate that language 0.5.0 introduces carry omitempty
+// (3d4f decision 1).
 func TestAuditTags(t *testing.T) {
 	seen := map[reflect.Type]bool{}
 	var walk func(ty reflect.Type)
@@ -146,7 +148,7 @@ func TestAuditTags(t *testing.T) {
 			switch {
 			case !ok || name == "" || name == "-":
 				t.Errorf("%s.%s carries no key", ty.Name(), field.Name)
-			case options != "" && (ty != reflect.TypeOf(Junction{}) || field.Name != "From"):
+			case options != "" && !optional(ty, field.Name, options):
 				t.Errorf("%s.%s carries the option %q", ty.Name(), field.Name, options)
 			}
 		}
@@ -168,6 +170,19 @@ func TestAuditTags(t *testing.T) {
 			t.Errorf("the fact %s is no typed fact: %s", field.Name, field.Type)
 		}
 	}
+}
+
+// optional reports whether a field may carry the options of its JSON tag:
+// the omitzero of Junction.From, and the omitempty of a gate's Risk,
+// Conditions and Guidance (3d4f decision 1).
+func optional(ty reflect.Type, field, options string) bool {
+	switch ty {
+	case reflect.TypeOf(Junction{}):
+		return field == "From" && options == "omitzero"
+	case reflect.TypeOf(Gate{}):
+		return (field == "Risk" || field == "Conditions" || field == "Guidance") && options == "omitempty"
+	}
+	return false
 }
 
 // auditSchema compiles the definition of a name in envelope.schema.yaml, at

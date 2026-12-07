@@ -105,7 +105,7 @@ func TestStatusKeysByLevel(t *testing.T) {
 	// Every other type of the three views writes each key the schema requires of it.
 	for def, v := range map[string]any{
 		"view_cell": Cell{}, "view_leaf": Leaf{}, "view_wait": Wait{}, "view_parent_edge": ParentEdge{}, "view_kind_count": KindCount{},
-		"view_held": Held{}, "view_waiting": Waiting{}, "view_brief_task": BriefTask{}, "view_brief_gate": BriefGate{},
+		"view_held": Held{}, "view_waiting": Waiting{}, "view_brief_task": BriefTask{},
 		"view_brief_junction": BriefJunction{}, "view_brief_field": BriefField{}, "view_brief_source": BriefSource{},
 		"view_brief_reference": BriefReference{}, "view_brief_supplier": BriefSupplier{}, "view_brief_edge": BriefEdge{},
 		"view_brief_parent": BriefParent{}, "view_brief_status": BriefStatus{},
@@ -113,6 +113,21 @@ func TestStatusKeysByLevel(t *testing.T) {
 		required, all := named(t, defs, def)
 		if got := keysOf(t, v); !reflect.DeepEqual(got, required) || !reflect.DeepEqual(got, all) {
 			t.Errorf("%s: the keys are %v; the schema requires %v and names %v", def, got, required, all)
+		}
+	}
+	// A gate writes the three fields of language 0.5.0 only where it states
+	// them, and the schema names them outside required (3d4f decision 1).
+	stated := Gate{Risk: "r", Conditions: []string{"c"}, Guidance: []string{"g"}}
+	for def, v := range map[string][2]any{
+		"view_gate":       {Gate{}, stated},
+		"view_brief_gate": {BriefGate{}, BriefGate{Gate: stated}},
+	} {
+		required, all := named(t, defs, def)
+		if got := keysOf(t, v[0]); !reflect.DeepEqual(got, required) {
+			t.Errorf("%s with no field of 0.5.0: the keys are %v; the schema requires %v", def, got, required)
+		}
+		if got := keysOf(t, v[1]); !reflect.DeepEqual(got, all) {
+			t.Errorf("%s with the three: the keys are %v; the schema names %v", def, got, all)
 		}
 	}
 }

@@ -7,7 +7,8 @@
 // pointer to its provenance. A level the data does not reach is a nil
 // pointer, and its keys are absent from the JSON; a level the data reaches
 // writes every one of its keys, a list as an array, an absent object as null
-// and an absent text as "".
+// and an absent text as "". The fields of a gate that language 0.5.0
+// introduces are absent where the gate states none.
 package view
 
 // TaskRef names a task of the project in view, or of a subproject where the
@@ -33,12 +34,17 @@ type Legend struct {
 	Marks   []Mark   `json:"marks"`   // person, agent, reviewer, subproject, exempt
 }
 
-// Gate is one gate of gates.yaml.
+// Gate is one gate of gates.yaml. Risk, Conditions and Guidance are the
+// fields of language 0.5.0: each is absent where the gate states none, and
+// every gate of a project before 0.5.0 states none in a view.
 type Gate struct {
-	Key      string `json:"key"`
-	Symbol   string `json:"symbol"`
-	Name     string `json:"name"`
-	Criteria string `json:"criteria"`
+	Key        string   `json:"key"`
+	Symbol     string   `json:"symbol"`
+	Name       string   `json:"name"`
+	Criteria   string   `json:"criteria"`
+	Risk       string   `json:"risk,omitempty"`
+	Conditions []string `json:"conditions,omitempty"` // in file order
+	Guidance   []string `json:"guidance,omitempty"`   // in file order
 }
 
 // State is one state of gates.yaml.

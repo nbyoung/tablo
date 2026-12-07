@@ -440,6 +440,9 @@ $defs:
       symbol: { type: string }
       name: { type: string }
       criteria: { type: string }
+      risk: { type: string, minLength: 1 }
+      conditions: { type: array, minItems: 1, items: { type: string } }
+      guidance: { type: array, minItems: 1, items: { type: string } }
   view_gate_count:
     type: object
     required: [gate, standing, contributes, contributes_next, reviews, reviews_next]
@@ -868,6 +871,9 @@ $defs:
       symbol: { type: string }
       name: { type: string }
       criteria: { type: string }
+      risk: { type: string, minLength: 1 }
+      conditions: { type: array, minItems: 1, items: { type: string } }
+      guidance: { type: array, minItems: 1, items: { type: string } }
       follows: { $ref: "#/$defs/view_follows" }
   view_brief_junction:
     type: object
