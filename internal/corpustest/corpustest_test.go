@@ -259,7 +259,7 @@ func TestRules(t *testing.T) {
 			}
 		}
 	}
-	if n := len(c.Names()); n != 120 {
+	if n := len(c.Names()); n != 125 {
 		t.Errorf("%d entries", n)
 	}
 }

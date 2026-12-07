@@ -13,7 +13,4 @@
 # The first full run filled the list by the rule of design 4b4f, "Known
 # failures", as 8118 decision 11 amends it: the owes comes from the path of the
 # first mismatch, and a finding with a rule P, G, T, R, J, S or H owes 8118.
-known:
-  - entry: version-minor-ahead
-    reason: "valid: want false, got true; the embedded copy states tableaux 0.5.0, which minor 5 accepts"
-    owes: 3d4f
+known: []

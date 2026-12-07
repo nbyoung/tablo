@@ -1,6 +1,6 @@
 # corpus.lock.yaml: the tableaux commit that testdata/corpus copies.
 # corpus.sh refresh writes this file; do not edit it by hand.
 repository: https://github.com/nbyoung/tableaux
-commit: 5a10a766edf61c156820013645ec0c16740b39d5
+commit: 92d8eee5c6920a89bda9b0cb3f14deff7792e338
 tooling: b678789666dfb13414139f188670c6a9ff4035d2
-digest: a0fe32fb2dd7a854eea26af9c76e5823b0db8181ceedbb1d72f908615886e0a7
+digest: fae8e6f08a8f9d0495c6097120fec406fca594bd0564aaf8bc5d241c52206963
