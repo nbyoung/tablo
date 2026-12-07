@@ -1,3 +1,4 @@
 gate: defined
 state: nominal
-note: The design is next; a0de records design at the umbrella main d3540a9, so the requirement from design to design is met
+reason: review
+note: design/3d4f.md on branch wave/3d4f awaits the owner's review at the design gate
