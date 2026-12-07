@@ -3,6 +3,7 @@ package views
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -10,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nbyoung/tablo/internal/derive"
 	"github.com/nbyoung/tablo/internal/load"
 	"github.com/nbyoung/tablo/view"
 )
@@ -329,5 +331,74 @@ func TestGateConditionsBrief(t *testing.T) {
 				t.Errorf("%s: the schema accepts %s", c.command, name)
 			}
 		}
+	}
+}
+
+// TestGateConditionsHistory is 3d4f T9: on gate-conditions-raised the past
+// at C2 reads version 0.4.0 and a design gate with no field; the views at
+// before give the four gates by their criteria, and at main design's three;
+// b2c9's history holds three events and none at C3; and the historical
+// tableau at each ref carries that ref's legend.
+func TestGateConditionsHistory(t *testing.T) {
+	dir := builtAt(t, "gate-conditions-raised")
+	hashes := labels(t, "gate-conditions-raised")
+	main := derived(t, load.Options{}, dir, "main", "")
+	before := derived(t, load.Options{}, dir, "before", "")
+
+	past := main.At(hashes["C2"])
+	if past == nil {
+		t.Fatal("the pass holds no C2")
+	}
+	p := past.Project()
+	if v := p.Version; v == nil || v.Tableaux.V != "0.4.0" {
+		t.Errorf("at C2 version.yaml reads %+v", v)
+	}
+	for _, g := range p.Gating.Gates {
+		if g.Key.V == "design" && (g.Risk.Node != nil || g.Conditions != nil || g.Guidance != nil) {
+			t.Errorf("at C2 the design gate states %+v", g)
+		}
+	}
+
+	// fields returns the members of language 0.5.0 that each gate carries.
+	fields := func(gates []view.Gate) []string {
+		var out []string
+		for _, g := range gates {
+			out = append(out, fmt.Sprintf("%s %t %d %d", g.Key, g.Risk != "", len(g.Conditions), len(g.Guidance)))
+		}
+		return out
+	}
+	none := []string{"undefined false 0 0", "defined false 0 0", "design false 0 0", "release false 0 0"}
+	raised := []string{"undefined false 0 0", "defined false 0 0", "design true 1 1", "release false 0 0"}
+	for _, c := range []struct {
+		ref  string
+		f    *derive.Facts
+		want []string
+	}{
+		{"before", before, none},
+		{"main", main, raised},
+	} {
+		if got := fields(Gates(c.f, Query{Level: Provenance}).Legend.Gates); !reflect.DeepEqual(got, c.want) {
+			t.Errorf("gates at %s: %v", c.ref, got)
+		}
+		if got := fields(Tableau(c.f, Query{Level: Provenance, Historical: true}).Legend.Gates); !reflect.DeepEqual(got, c.want) {
+			t.Errorf("the historical tableau at %s: %v", c.ref, got)
+		}
+	}
+
+	h := History(main, Query{Task: "b2c9", Level: Provenance})
+	events := 0
+	for _, l := range h.Lines {
+		for _, e := range l.Events {
+			if l.Task.ID != "b2c9" || e.Subproject != nil {
+				continue
+			}
+			events++
+			if e.Commit == hashes["C3"] {
+				t.Errorf("b2c9 has an event at C3: %+v", e)
+			}
+		}
+	}
+	if events != 3 {
+		t.Errorf("b2c9's history holds %d events; want 3", events)
 	}
 }
