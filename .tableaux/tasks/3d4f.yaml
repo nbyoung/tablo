@@ -1,0 +1,22 @@
+title: Language 0.5
+description: >
+  Raises the language tablo reads from 0.4 to 0.5.0, which the method task
+  a0de designs: the Loader accepts 0.5.0 and reads a gate's optional risk,
+  conditions and guidance; the Validator refuses them in a project before
+  0.5.0; the gates view and the envelope schema carry them as optional
+  members; and the history views read each commit's gates.yaml as it stood,
+  until the conformance test passes the corpus at 0.5.0 and a project at
+  0.4.0 reads as before.
+assignee: noreply@anthropic.com
+references:
+  - { url: https://github.com/nbyoung/tableaux/blob/main/.tableaux/tasks/a0de.yaml, text: "The gate conditions" }
+  - { url: https://github.com/nbyoung/tableaux/blob/main/PLAN.md#findings, text: "F29, criteria that one line cannot carry" }
+  - { url: .tableaux/tasks/cdb0.yaml, text: "The precedent: the raise to 0.4" }
+  - { url: envelope.schema.yaml, text: "The envelope schema, whose two gate definitions gain the fields" }
+requires:
+  - { subproject: { url: https://github.com/nbyoung/tableaux, id: "a0de" }, from: design, to: design, text: The gate fields and the views that show them }
+  - { subproject: { url: https://github.com/nbyoung/tableaux, id: "a0de" }, from: implementation, to: implementation, text: The schema and the corpus at 0.5.0 }
+junctions:
+  mockup:         { applies: false }
+  function:       { applies: false }
+parent: { id: "b2c1", order: 10 }
