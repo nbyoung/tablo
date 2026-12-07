@@ -1,3 +1,3 @@
-gate: implementation
+gate: unit
 state: nominal
-note: tablo reads the language at 0.5.0, locks the corpus at the umbrella's 92d8eee and lists nothing in known.yaml; conformance passes 124 of 125 entries on the embedded copy and skips tableaux-tooling, and passes all 125 with 88 rules confirmed on a built clone with its submodules; the unit gate runs T1 to T12 next, then the integrate gate, where each front end reads the three gate fields
+note: T1 to T12 pass on the corpus build at the umbrella's 92d8eee with the five checks and go test -race -count=1 (TestConfig fails only on a host that maps Parcelang URLs) and TestCorpus passes 124 of 125 on the embedded copy with tableaux-tooling skipped and all 125 with 88 rules confirmed on a built clone with its submodules; no test waits for a later gate; integrate needs each front end built and tested on tablo at 0.5.0 and the umbrella plan validated
