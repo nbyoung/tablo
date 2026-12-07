@@ -166,10 +166,15 @@ func TestOwnPlan(t *testing.T) {
 	}
 	// Tasks 4b4f and cdb0 require tasks of the tableaux repository by URL (4b4f
 	// decision 6), which an offline run with no cache and no --replace cannot
-	// resolve: J8 on those requirements is the price the decision names.
+	// resolve: J8 on those requirements is the price the decision names. Task
+	// 3d4f requires a0de of the tableaux repository by URL with no commit
+	// (3d4f T12), which draws R14 beside J8.
 	var got []model.Diagnostic
 	for _, d := range Files(p) {
-		if d.Code == "J8" && (d.Task == "4b4f" || d.Task == "cdb0") {
+		if d.Code == "J8" && (d.Task == "4b4f" || d.Task == "cdb0" || d.Task == "3d4f") {
+			continue
+		}
+		if d.Code == "R14" && d.Task == "3d4f" {
 			continue
 		}
 		got = append(got, d)

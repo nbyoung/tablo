@@ -234,3 +234,67 @@ func TestUnpinnedRules(t *testing.T) {
 		}
 	}
 }
+
+// gatesWith is a gating whose undefined and design gates are block mappings
+// that end in the fields undefined and design add: undefined's start at line
+// 6, design's at line 11.
+func gatesWith(undefined, design string) string {
+	return "gates:\n" +
+		"  - key: undefined\n    symbol: \"?\"\n    name: Undefined\n    criteria: Nothing yet\n" + undefined +
+		"  - { key: defined, symbol: D, name: Defined, criteria: The definition exists }\n" +
+		"  - key: design\n    symbol: M\n    name: Design\n    criteria: A model and sufficient tests exist\n" + design +
+		"  - { key: release, symbol: R, name: Release, criteria: All variants documented and approved }\n" +
+		`states:
+  - { key: undefined, symbol: U, severity: 0, synopsis: The work has not yet been defined }
+  - { key: nominal, symbol: N, severity: 1, synopsis: The work is proceeding as expected }
+  - { key: complete, symbol: C, severity: 0, synopsis: All deliverables satisfy their requirements }
+`
+}
+
+// TestGateConditionsByVersion is 3d4f T4: before 0.5.0 each field of a gate
+// that language 0.5.0 introduces gives one G4 at its key, as the schema of
+// 0.4.0 gives it, whatever its value, on every gate the first included; from
+// 0.5.0, and at a malformed version, the schema judges the fields.
+func TestGateConditionsByVersion(t *testing.T) {
+	const all = "    risk: The design fails\n    conditions: [One, Two]\n    guidance: [Three]\n"
+	for _, c := range []struct {
+		name, version, undefined, design string
+		want                             []string
+	}{
+		{"all three, 0.4.0", "0.4.0", "", all, []string{
+			"gates.yaml:11:5: error: G4 gate=design: risk is no field of gates.2",
+			"gates.yaml:12:5: error: G4 gate=design: conditions is no field of gates.2",
+			"gates.yaml:13:5: error: G4 gate=design: guidance is no field of gates.2",
+		}},
+		{"an empty list, 0.4.0", "0.4.0", "", "    conditions: []\n", []string{
+			"gates.yaml:11:5: error: G4 gate=design: conditions is no field of gates.2",
+		}},
+		{"an empty risk, 0.4.0", "0.4.0", "", "    risk: \"\"\n", []string{
+			"gates.yaml:11:5: error: G4 gate=design: risk is no field of gates.2",
+		}},
+		{"a mapping item, 0.4.9", "0.4.9", "", "    guidance: [{ one: 1 }]\n", []string{
+			"gates.yaml:11:5: error: G4 gate=design: guidance is no field of gates.2",
+		}},
+		{"undefined, 0.4.0", "0.4.0", "    risk: None\n", "", []string{
+			"gates.yaml:6:5: error: G4 gate=undefined: risk is no field of gates.0",
+		}},
+		{"all three, 0.5.0", "0.5.0", "    risk: None\n", all, nil},
+		{"an empty list, 0.5.0", "0.5.0", "", "    conditions: []\n", []string{
+			"gates.yaml:11:17: error: G4 gate=design: gates.2.conditions holds 0, fewer than 1",
+		}},
+		{"an empty risk, 0.5.0", "0.5.0", "", "    risk: \"\"\n", []string{
+			"gates.yaml:11:11: error: G4 gate=design: gates.2.risk is empty",
+		}},
+		{"a mapping item, 0.5.0", "0.5.0", "", "    guidance: [{ one: 1 }]\n", []string{
+			"gates.yaml:11:16: error: G4 gate=design: gates.2.guidance.0 is a mapping, not a string",
+		}},
+		{"an empty list, malformed version", "0.5", "", "    conditions: []\n", []string{
+			"gates.yaml:11:17: error: G4 gate=design: gates.2.conditions holds 0, fewer than 1",
+		}},
+	} {
+		files := with(base(), "version.yaml", "tableaux: "+c.version+"\ntrunk: main\n", "gates.yaml", gatesWith(c.undefined, c.design))
+		if got := lines(t, files, "G4"); !reflect.DeepEqual(got, c.want) {
+			t.Errorf("%s:\n got  %s\n want %s", c.name, strings.Join(got, "\n      "), strings.Join(c.want, "\n      "))
+		}
+	}
+}

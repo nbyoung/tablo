@@ -40,11 +40,14 @@ func buildGating(file *model.File) *model.Gating {
 	g := &model.Gating{File: file}
 	for _, node := range items(file.Root.Get("gates")) {
 		g.Gates = append(g.Gates, &model.Gate{
-			Key:      model.StrOf(node.Get("key")),
-			Symbol:   model.StrOf(node.Get("symbol")),
-			Name:     model.StrOf(node.Get("name")),
-			Criteria: model.StrOf(node.Get("criteria")),
-			Node:     node,
+			Key:        model.StrOf(node.Get("key")),
+			Symbol:     model.StrOf(node.Get("symbol")),
+			Name:       model.StrOf(node.Get("name")),
+			Criteria:   model.StrOf(node.Get("criteria")),
+			Risk:       model.StrOf(node.Get("risk")),
+			Conditions: strItems(node.Get("conditions")),
+			Guidance:   strItems(node.Get("guidance")),
+			Node:       node,
 		})
 	}
 	for _, node := range items(file.Root.Get("states")) {
@@ -185,6 +188,16 @@ func items(list *model.Value) []*model.Value {
 		return nil
 	}
 	return list.Items
+}
+
+// strItems returns the typed field of each entry of a sequence, and none for
+// any other node.
+func strItems(list *model.Value) []model.StrField {
+	var fields []model.StrField
+	for _, node := range items(list) {
+		fields = append(fields, model.StrOf(node))
+	}
+	return fields
 }
 
 // subprojects returns every subproject field of a task: a requirement's,

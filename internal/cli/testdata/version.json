@@ -7,7 +7,7 @@
   "params": {},
   "data": {
     "version": "0.2.1",
-    "tableaux": "0.4",
+    "tableaux": "0.5",
     "schema": "tablo/1"
   },
   "diagnostics": []

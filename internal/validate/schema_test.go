@@ -1,6 +1,8 @@
 package validate
 
 import (
+	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 	"testing"
@@ -186,5 +188,30 @@ func TestLeafTableIsTotal(t *testing.T) {
 	// The one leaf a table drops: the undefined rule of a status with no scalar gate.
 	if _, _, ok := row(statusFile, root, []string{"gate"}, "/allOf/1/then/properties/gate/const", other); ok {
 		t.Error("the table takes a then leaf of a status with no scalar gate")
+	}
+}
+
+// TestGatesSchemaAtLanguage05 is 3d4f T2: the embedded gates schema is that
+// of language 0.5.0, which schemas/README.md records. gate-conditions passes
+// it, and gates-conditions-empty fails it at gates.2.conditions alone.
+func TestGatesSchemaAtLanguage05(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "..", "schemas", "README.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), "| tableaux version | `0.5.0`") {
+		t.Error("schemas/README.md records no tableaux version 0.5.0")
+	}
+	if got := schemaLeaves(t, entry(t, "gate-conditions"), "gates.yaml"); len(got) != 0 {
+		t.Errorf("gate-conditions: %v", got)
+	}
+	p := entry(t, "gates-conditions-empty")
+	found := checkFile(gatesFile, p.Gating.File, "")
+	if len(found) != 1 || strings.Join(found[0].at, ".") != "gates.2.conditions" || where(found[0].diagnostic) != "gates.yaml:5:109: error: G4 gate=design" {
+		var got []string
+		for _, l := range found {
+			got = append(got, strings.Join(l.at, ".")+" "+where(l.diagnostic))
+		}
+		t.Errorf("gates-conditions-empty: %v", got)
 	}
 }

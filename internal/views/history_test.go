@@ -164,9 +164,10 @@ func TestCorpusEventsFromLines(t *testing.T) {
 			entries++
 		}
 	}
-	// The design counts 18 in 13; the corpus at 0.4.0 adds twelve lists in nine entries (cdb0).
-	if lists != 30 || entries != 22 {
-		t.Errorf("the corpus states %d lists of events in %d entries; want 30 in 22", lists, entries)
+	// The design counts 18 in 13; the corpus at 0.4.0 adds twelve lists in nine
+	// entries (cdb0), and the corpus at 0.5.0 two lists in two entries (3d4f).
+	if lists != 32 || entries != 24 {
+		t.Errorf("the corpus states %d lists of events in %d entries; want 32 in 24", lists, entries)
 	}
 }
 
