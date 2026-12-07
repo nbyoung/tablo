@@ -1,4 +1,3 @@
-gate: defined
+gate: design
 state: nominal
-reason: review
-note: design/3d4f.md on branch wave/3d4f awaits the owner's review at the design gate
+note: design/3d4f.md with the owner's decisions of 2026-12-07 settles how tablo reads the language at 0.5.0; implementation locks the corpus at the umbrella's 92d8eee, where a0de's implementation stands
