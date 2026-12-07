@@ -10,7 +10,7 @@ import (
 // version does not exceed it; the patch version never matters.
 const (
 	AcceptedMajor = 0
-	AcceptedMinor = 4
+	AcceptedMinor = 5
 )
 
 // Release is a language version, as major, minor and patch.
@@ -26,6 +26,10 @@ var (
 	// junction is an agent's only where it states a model, an agent's
 	// default reviewer is the assignee, and H7 exempts the commit.
 	AgentIdentity = Release{0, 4, 0}
+	// GateConditions introduced a gate's risk, conditions and guidance: before
+	// it a gate that states one is malformed (G4), and every view reads the gate
+	// by its criteria alone.
+	GateConditions = Release{0, 5, 0}
 )
 
 // Before reports whether version.yaml states a well-formed language before

@@ -69,6 +69,8 @@ type Gating struct {
 // Gate is one entry under gates.
 type Gate struct {
 	Key, Symbol, Name, Criteria StrField
+	Risk                        StrField   // Node is nil where the gate states no risk
+	Conditions, Guidance        []StrField // each item, in file order, whatever it is; none where the field is absent or no list
 	Node                        *Value
 }
 

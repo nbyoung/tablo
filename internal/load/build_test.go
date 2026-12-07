@@ -119,6 +119,26 @@ reasons:
 	}
 }
 
+// 3d4f T3, the half that needs no corpus: a field of language 0.5.0 that is
+// no list has no items, and each item of a list keeps its node, whatever it is.
+func TestBuildGateConditions(t *testing.T) {
+	gating := buildGating(file(t, "gates.yaml", `
+gates:
+  - { key: undefined, symbol: ❔, name: Undefined, criteria: None }
+  - { key: design, symbol: D, name: Design, criteria: Some, risk: [a], conditions: one, guidance: [two, { three: 3 }] }
+`))
+	design := gating.Gates[1]
+	if design.Risk.Node == nil || design.Risk.V != "" {
+		t.Errorf("a risk that is a list: %+v", design.Risk)
+	}
+	if design.Conditions != nil {
+		t.Errorf("conditions that are a scalar: %+v", design.Conditions)
+	}
+	if len(design.Guidance) != 2 || design.Guidance[0].V != "two" || design.Guidance[1].Node == nil || design.Guidance[1].V != "" {
+		t.Errorf("guidance: %+v", design.Guidance)
+	}
+}
+
 // P4 is the one content rule the Loader raises: a well-formed version the
 // module does not accept, at the version's position.
 func TestBuildVersion(t *testing.T) {
@@ -130,7 +150,8 @@ func TestBuildVersion(t *testing.T) {
 		{"tableaux: 0.3.1\ntrunk: main\n", true, true, nil},
 		{"tableaux: 0.1.0\n", true, true, nil},
 		{"tableaux: 0.4.9\n", true, true, nil},
-		{"# a comment\ntableaux:   0.5.0\n", true, false, []string{"version.yaml:2:13 error P4"}},
+		{"tableaux: 0.5.9\n", true, true, nil},
+		{"# a comment\ntableaux:   0.6.0\n", true, false, []string{"version.yaml:2:13 error P4"}},
 		{"tableaux: \"1.0.0\"\n", true, false, []string{"version.yaml:1:11 error P4"}},
 		{"tableaux: \"0.2\"\n", false, false, nil},
 		{"tableaux: 1.0\n", false, false, nil},
@@ -147,9 +168,9 @@ func TestBuildVersion(t *testing.T) {
 			t.Errorf("%q: diagnostics %v, want %v", tt.text, got, tt.want)
 		}
 	}
-	if _, diagnostics := buildVersion(file(t, "version.yaml", "tableaux: 0.5.0\n")); len(diagnostics) != 1 ||
-		!strings.HasSuffix(diagnostics[0].Message, "the module accepts major 0 up to minor 4") {
-		t.Errorf("0.5.0: %v", diagnostics)
+	if _, diagnostics := buildVersion(file(t, "version.yaml", "tableaux: 0.6.0\n")); len(diagnostics) != 1 ||
+		!strings.HasSuffix(diagnostics[0].Message, "the module accepts major 0 up to minor 5") {
+		t.Errorf("0.6.0: %v", diagnostics)
 	}
 	version, _ := buildVersion(file(t, "version.yaml", "tableaux: 0.3.1\ntrunk: develop\n"))
 	if version.Major != 0 || version.Minor != 3 || version.Patch != 1 || version.Trunk.V != "develop" || version.Tableaux.V != "0.3.1" {

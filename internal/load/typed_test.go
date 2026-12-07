@@ -274,3 +274,54 @@ func TestPresence(t *testing.T) {
 		t.Errorf("task-bad-filename: tasks %v, stray %v", p.TaskIDs(), p.Stray)
 	}
 }
+
+// TestGateConditions is 3d4f T3: the Loader reads a gate's risk, conditions
+// and guidance as written, each item at its position, and a gate that states
+// none as it did before 0.5.0.
+func TestGateConditions(t *testing.T) {
+	p := load(t, loader(t, Options{}), entry(t, "gate-conditions"), "HEAD")
+	if len(p.Diagnostics) > 0 || p.Gating == nil || len(p.Gating.Gates) != 4 {
+		t.Fatalf("gate-conditions: %v, gating %+v", codes(p.Diagnostics), p.Gating)
+	}
+	texts := func(fields []model.StrField) []string {
+		var all []string
+		for _, f := range fields {
+			all = append(all, f.V)
+		}
+		return all
+	}
+	undefined, defined, design, release := p.Gating.Gates[0], p.Gating.Gates[1], p.Gating.Gates[2], p.Gating.Gates[3]
+	if undefined.Risk.V != "None; the gate records a need and retires no risk" || undefined.Conditions != nil || undefined.Guidance != nil {
+		t.Errorf("undefined: %+v", undefined)
+	}
+	if defined.Risk.Node != nil || defined.Risk.V != "" || defined.Conditions != nil || defined.Guidance != nil {
+		t.Errorf("defined: %+v", defined)
+	}
+	if !strings.HasPrefix(design.Risk.V, "The solution does not hold") || len(design.Conditions) != 3 || len(design.Guidance) != 1 {
+		t.Errorf("design: %+v", design)
+	}
+	if got := texts(design.Conditions); len(got) == 3 && got[2] != "The design names its sources: every externally sourced component, identified and referenced" {
+		t.Errorf("design's third condition reads %q", got[2])
+	}
+	if release.Risk.Node != nil || len(release.Conditions) != 1 || release.Guidance != nil ||
+		release.Conditions[0].V != "The released artefacts are exactly the validated ones, identified by version and digest" {
+		t.Errorf("release: %+v", release)
+	}
+	at := func(f model.StrField) model.Pos { return f.Node.Pos }
+	positions := []struct {
+		got, want model.Pos
+	}{
+		{at(undefined.Risk), model.Pos{File: "gates.yaml", Line: 7, Col: 11}},
+		{at(design.Risk), model.Pos{File: "gates.yaml", Line: 13, Col: 11}},
+		{at(design.Conditions[0]), model.Pos{File: "gates.yaml", Line: 15, Col: 9}},
+		{at(design.Conditions[1]), model.Pos{File: "gates.yaml", Line: 16, Col: 9}},
+		{at(design.Conditions[2]), model.Pos{File: "gates.yaml", Line: 17, Col: 9}},
+		{at(design.Guidance[0]), model.Pos{File: "gates.yaml", Line: 19, Col: 9}},
+		{at(release.Conditions[0]), model.Pos{File: "gates.yaml", Line: 25, Col: 9}},
+	}
+	for i, pos := range positions {
+		if pos.got != pos.want {
+			t.Errorf("position %d: %+v, want %+v", i, pos.got, pos.want)
+		}
+	}
+}

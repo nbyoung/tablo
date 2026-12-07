@@ -14,8 +14,8 @@ To copy them, record the tableaux commit here and refresh the files:
 
 | Field            | Value       |
 |------------------|-------------|
-| tableaux commit  | `df523e4`   |
-| tableaux version | `0.4.0`     |
+| tableaux commit  | `92d8eee`   |
+| tableaux version | `0.5.0`     |
 
 The tableaux version copied here must be one the module accepts; see
 `Accepts` in the root package.

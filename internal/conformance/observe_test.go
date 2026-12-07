@@ -35,10 +35,11 @@ import (
 //	                               commit from data.status_commit.hash; from from status.from.task.id of a roll-up,
 //	                               or of data.snapshot.status when a derived status is read through a snapshot
 //	events[]             history   the events of the lines of the task, oldest first
+//	gates[]              gates     data.legend.gates[]: key, criteria; risk, conditions, guidance where present
 //
-// The calls are tablo task <id> and tablo history --task <id>, each with
-// --level provenance; the envelope has no ref key, and source.commit is the
-// commit in view.
+// The calls are tablo task <id>, tablo history --task <id> and tablo gates,
+// each with --level provenance; the envelope has no ref key, and
+// source.commit is the commit in view.
 
 // observeFindings reads the diagnostics of a validate envelope.
 func observeFindings(env map[string]any) []any {
@@ -252,6 +253,8 @@ func (o *observer) callFor(path string) string {
 	switch {
 	case parts[0] == "valid" || parts[0] == "findings":
 		return "validate"
+	case parts[0] == "gates":
+		return "gates" + suffix
 	case parts[0] == "tasks" && len(parts) > 2 && strings.HasPrefix(parts[2], "events"):
 		return "history --task " + parts[1] + suffix
 	case parts[0] == "tasks" && len(parts) > 1:
@@ -293,6 +296,9 @@ func (o *observer) observe(top *yaml.Node) map[string]any {
 		}
 		o.project(doc, start)
 	}
+	if mapKey(top, "gates") != nil {
+		doc["gates"] = o.gates(ref)
+	}
 	if refs := mapKey(top, "refs"); refs != nil {
 		out := map[string]any{}
 		for i := 0; i+1 < len(refs.Content); i += 2 {
@@ -300,6 +306,9 @@ func (o *observer) observe(top *yaml.Node) map[string]any {
 			entry := map[string]any{}
 			if t := mapKey(spec, "tasks"); t != nil {
 				entry["tasks"] = o.tasksAt(branch, t)
+			}
+			if mapKey(spec, "gates") != nil {
+				entry["gates"] = o.gates(branch)
 			}
 			if r := o.call(branch, "validate", "validate"); r != nil {
 				entry["commit"] = asMap(r.env["source"])["commit"]
@@ -309,6 +318,28 @@ func (o *observer) observe(top *yaml.Node) map[string]any {
 		doc["refs"] = out
 	}
 	return doc
+}
+
+// gates reads the gates fact at one ref from tablo gates: each item of
+// data.legend.gates with its key and criteria, and its risk, conditions and
+// guidance where the item holds them.
+func (o *observer) gates(ref string) []any {
+	rep := o.call(ref, "gates", "gates", "--level", "provenance")
+	if rep == nil {
+		return nil
+	}
+	var out []any
+	for _, g := range asList(asMap(asMap(rep.env["data"])["legend"])["gates"]) {
+		m := asMap(g)
+		item := map[string]any{"key": m["key"], "criteria": m["criteria"]}
+		for _, field := range []string{"risk", "conditions", "guidance"} {
+			if v, ok := m[field]; ok {
+				item[field] = v
+			}
+		}
+		out = append(out, item)
+	}
+	return out
 }
 
 // tasksAt observes each task a mapping names, at one ref, with the events of

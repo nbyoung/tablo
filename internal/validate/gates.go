@@ -1,6 +1,12 @@
 package validate
 
-import "github.com/nbyoung/tablo/internal/model"
+import (
+	"fmt"
+	"slices"
+	"strconv"
+
+	"github.com/nbyoung/tablo/internal/model"
+)
 
 // gatesPath is the path of the gates file below .tableaux.
 const gatesPath = "gates.yaml"
@@ -15,11 +21,55 @@ func (r *run) gating() {
 	if g == nil {
 		return // the Loader reports a file that does not parse
 	}
-	r.leaves(checkFile(gatesFile, g.File, ""))
+	found := checkFile(gatesFile, g.File, "")
+	if r.project.Version.Before(model.GateConditions) {
+		found = r.g4Before(found)
+	}
+	r.leaves(found)
 	r.g6()
 	r.g9()
 	r.g10()
 	r.g12()
+}
+
+// introduced are the fields of a gate that language 0.5.0 introduces, in
+// byte order, the order in which the schema of 0.4.0 names unknown fields.
+var introduced = []string{"conditions", "guidance", "risk"}
+
+// g4Before reads gates.yaml as language 0.4 reads it, in a project whose
+// version.yaml states a language before 0.5.0 (a0de decisions 5 and 6). It
+// drops every schema leaf at or under gates.<i>.<f> for a field f of
+// introduced, and reports G4 for each such field a gate states, at the
+// field's key, naming the gate's key where it is a scalar, with the message
+// the schema of 0.4.0 gives: "<f> is no field of gates.<i>".
+func (r *run) g4Before(found []leaf) []leaf {
+	kept := found[:0:0]
+	for _, l := range found {
+		if len(l.at) < 3 || l.at[0] != "gates" || !slices.Contains(introduced, l.at[2]) {
+			kept = append(kept, l)
+		}
+	}
+	for i, gate := range r.project.Gating.Gates {
+		if gate.Node == nil || gate.Node.Kind != model.Map {
+			continue
+		}
+		where := "gates." + strconv.Itoa(i)
+		for _, name := range introduced {
+			for _, field := range gate.Node.Fields {
+				if field.Key != name {
+					continue
+				}
+				kept = append(kept, leaf{at: []string{"gates", strconv.Itoa(i), name}, diagnostic: model.Diagnostic{
+					Code:     "G4",
+					Severity: model.Error,
+					Pos:      field.KeyPos,
+					Gate:     scalarText(gate.Node, "key"),
+					Message:  fmt.Sprintf("%s is no field of %s", name, where),
+				}})
+			}
+		}
+	}
+	return kept
 }
 
 // g1 reports a project with no gates file, and ends the rules of the file.

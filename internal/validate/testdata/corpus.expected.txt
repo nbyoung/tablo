@@ -6,7 +6,7 @@
 # The test compares every part but the message. The Loader raises L1 to L4 and P4;
 # every other line is the Validator's. The rules that read derived facts (R9, R13,
 # P5, S11, J13, H1 to H8) are not here: facts.yaml fixes them.
-# Design cdb0 regenerates the file from tableaux df523e4.
+# Design 3d4f regenerates the file from tableaux 92d8eee.
 # agent-work-under-person
 # agents-listed
 # agents-not-email
@@ -22,10 +22,19 @@ status/b2c9.yaml:1: error: L1 task=b2c9: the file is not YAML: line 1: did not f
 NOTES.md: warning: L4: the layout names no such path; a tool leaves it unread
 # file-yaml-feature
 status/b2c9.yaml:3:1: error: L3 task=b2c9: the file holds a second YAML document; a tool reads the first
+# gate-conditions
+# gate-conditions-raised
+# gate-criteria-alone
 # gates-bad-key
 gates.yaml:5:12: error: G5 gate=Design: gates.2.key Design does not match ^[a-z][a-z0-9_-]*$
 # gates-complete-nonzero-severity
 gates.yaml:12:44: error: G12: the state complete has a severity other than 0
+# gates-conditions-before-language
+gates.yaml:8:5: error: G4 gate=defined: risk is no field of gates.1
+gates.yaml:13:5: error: G4 gate=design: conditions is no field of gates.2
+gates.yaml:19:5: error: G4 gate=release: guidance is no field of gates.3
+# gates-conditions-empty
+gates.yaml:5:109: error: G4 gate=design: gates.2.conditions holds 0, fewer than 1
 # gates-duplicate-gate
 gates.yaml:6:12: error: G6 gate=design: gate key design is stated twice
 # gates-duplicate-reason
@@ -212,9 +221,9 @@ tasks/b2c9.yaml:8:11: warning: T7 task=b2c9: requires.0.id is written as the flo
 # version-bad-pattern
 version.yaml:1:11: error: P3: tableaux 0.2 does not match ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$
 # version-major-mismatch
-version.yaml:1:11: error: P4: the project states tableaux 1.0.0; the module accepts major 0 up to minor 4
+version.yaml:1:11: error: P4: the project states tableaux 1.0.0; the module accepts major 0 up to minor 5
 # version-minor-ahead
-version.yaml:1:11: error: P4: the project states tableaux 0.5.0; the module accepts major 0 up to minor 4
+version.yaml:1:11: error: P4: the project states tableaux 0.6.0; the module accepts major 0 up to minor 5
 # version-missing
 version.yaml: error: P2: version.yaml is missing
 # version-trunk-empty

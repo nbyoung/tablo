@@ -56,7 +56,7 @@ var table = map[string]rule{
 	"G3": {Revise, keeper, Source{"corpus/RULES.md, gates.yaml", "https://github.com/nbyoung/tableaux/blob/main/corpus/RULES.md#gatesyaml"},
 		"At least two gates"},
 	"G4": {Revise, keeper, Source{"corpus/RULES.md, gates.yaml", "https://github.com/nbyoung/tableaux/blob/main/corpus/RULES.md#gatesyaml"},
-		"Each gate has `key`, `symbol`, `name`, `criteria`, each non-empty, and no other field"},
+		"Each gate has `key`, `symbol`, `name`, `criteria`, each non-empty, and no other field but `risk`, a non-empty string, and `conditions` and `guidance`, each a list of at least one non-empty string; a project whose `version.yaml` states a language before 0.5.0 states none of the three"},
 	"G5": {Revise, keeper, Source{"corpus/RULES.md, gates.yaml", "https://github.com/nbyoung/tableaux/blob/main/corpus/RULES.md#gatesyaml"},
 		"Every key matches `^[a-z][a-z0-9_-]*$`"},
 	"G6": {Revise, keeper, Source{"SYNTAX.md, gates.yaml", "https://github.com/nbyoung/tableaux/blob/main/SYNTAX.md#gatesyaml"},

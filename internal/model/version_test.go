@@ -3,7 +3,7 @@ package model
 import "testing"
 
 // TestAccepts covers the version rule where it now lives: major 0 and minor
-// at most 4 pass, a higher minor or another major fails, and a malformed
+// at most 5 pass, a higher minor or another major fails, and a malformed
 // string fails. The root package's version_test.go covers its wrappers.
 func TestAccepts(t *testing.T) {
 	tests := []struct {
@@ -15,7 +15,9 @@ func TestAccepts(t *testing.T) {
 		{"0.3.4", true},
 		{"0.4.0", true},
 		{"0.4.9", true},
-		{"0.5.0", false},
+		{"0.5.0", true},
+		{"0.5.9", true},
+		{"0.6.0", false},
 		{"1.0.0", false},
 		{"0.1", false},
 		{"", false},
@@ -55,6 +57,11 @@ func TestBefore(t *testing.T) {
 		{"0.3.2", AgentIdentity, true},
 		{"0.4.0", AgentIdentity, false},
 		{"0.4.1", AgentIdentity, false},
+		{"0.4.9", GateConditions, true},
+		{"0.5.0", GateConditions, false},
+		{"0.5.1", GateConditions, false},
+		{"", GateConditions, false},
+		{"0.5", GateConditions, false},
 		{"1.0.0", AgentIdentity, false},
 		{"", AgentIdentity, false},
 		{"0.3", AgentIdentity, false},
@@ -71,7 +78,7 @@ func TestBefore(t *testing.T) {
 		}
 	}
 	var none *Version
-	if none.Before(AgentIdentity) {
-		t.Error("a nil version precedes 0.4.0")
+	if none.Before(AgentIdentity) || none.Before(GateConditions) {
+		t.Error("a nil version precedes a release")
 	}
 }
