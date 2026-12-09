@@ -25,4 +25,4 @@ jobs:
         run: |
           git clone -q https://github.com/nbyoung/tableaux "$RUNNER_TEMP/tableaux"
           git config --global tableaux.https://github.com/nbyoung/tableaux.path "$RUNNER_TEMP/tableaux"
-      - uses: nbyoung/tabloio/snapshot@v0.2.0
+      - uses: nbyoung/tabloio/snapshot@v0.3.0
