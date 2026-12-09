@@ -6,7 +6,7 @@
   "viewer": null,
   "params": {},
   "data": {
-    "version": "0.2.1",
+    "version": "0.3.0",
     "tableaux": "0.5",
     "schema": "tablo/1"
   },
